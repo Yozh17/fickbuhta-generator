@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Генератор персонажей — Фикбухта</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a0f2a 0%, #0b1a3a 30%, #0a1a3a 70%, #0b1030 100%);
+            font-family: 'Georgia', 'Times New Roman', 'Segoe UI', serif;
+            padding: 20px;
+            position: relative;
+            color: #eef5ff;
+            overflow-x: hidden;
+        }
+
+        /* Четырёхконечные звёзды */
+        .star {
+            position: fixed;
+            color: white;
+            font-size: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            animation: starTwinkle 3s infinite alternate;
+        }
+        
+        .star::before {
+            content: "✦";
+            font-size: clamp(8px, 1.5vw, 14px);
+            display: block;
+            text-shadow: 0 0 4px white, 0 0 8px rgba(255,255,200,0.8);
+        }
+        
+        @keyframes starTwinkle {
+            0% { opacity: 0.1; text-shadow: 0 0 1px white; transform: scale(0.8);}
+            100% { opacity: 1; text-shadow: 0 0 8px white, 0 0 12px #ffddaa; transform: scale(1.2);}
+        }
+
+        /* Млечный путь (размытая светлая полоса) */
+        .milky-way {
+            position: fixed;
+            top: 0;
+            left: -20%;
+            width: 140%;
+            height: 100%;
+            background: radial-gradient(ellipse at 30% 40%, rgba(180, 200, 255, 0.08) 0%, rgba(130, 150, 210, 0.03) 40%, transparent 70%);
+            transform: rotate(25deg);
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(40px);
+        }
+        
+        .milky-way2 {
+            position: fixed;
+            top: 0;
+            right: -10%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 70% 60%, rgba(210, 190, 255, 0.06) 0%, rgba(140, 120, 200, 0.02) 50%, transparent 80%);
+            transform: rotate(-15deg);
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(50px);
+        }
+
+        /* Маяк */
+        .lighthouse {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 80px;
+            height: 120px;
+            opacity: 0.7;
+            z-index: 0;
+            pointer-events: none;
+            filter: drop-shadow(0 0 6px #ffcc66);
+        }
+
+        /* Желтое свечение фонаря */
+        .lantern-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, rgba(255,220,100,0.06), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+            background: rgba(8, 18, 35, 0.8);
+            backdrop-filter: blur(8px);
+            border-radius: 48px;
+            padding: 25px 20px 35px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,220,150,0.2);
+            border: 1px solid rgba(255,215,140,0.4);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            letter-spacing: 3px;
+            color: #ffefc0;
+            text-shadow: 0 0 8px #ffb347, 0 0 3px #2a3f5e;
+            margin-bottom: 10px;
+            font-weight: normal;
+        }
+
+        .sub {
+            text-align: center;
+            font-style: italic;
+            margin-bottom: 30px;
+            color: #bdd4ff;
+            border-bottom: 1px dashed #ffd88f;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .character-card {
+            background: rgba(25, 35, 60, 0.7);
+            border-radius: 32px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,200,0.1);
+            min-height: 400px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 50px 20px;
+            font-size: 1.2rem;
+            color: #bbccff;
+            font-style: italic;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            padding: 12px 8px;
+            border-bottom: 1px solid rgba(255,220,150,0.25);
+        }
+
+        .row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            width: 140px;
+            font-weight: bold;
+            color: #ffdfaa;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        .value {
+            flex: 1;
+            font-size: 1rem;
+            line-height: 1.4;
+            color: #f0f4ff;
+            padding-right: 10px;
+        }
+
+        .refresh-btn {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid #ffcf8a;
+            color: #ffdfaa;
+            font-size: 1.2rem;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 8px;
+            background: #1e2a3e;
+        }
+
+        .refresh-btn:hover {
+            background: #ffb347;
+            color: #0a0f2a;
+            transform: rotate(20deg);
+            border-color: white;
+        }
+
+        .big-shuffle {
+            display: block;
+            width: 90%;
+            margin: 15px auto 5px;
+            padding: 14px 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #ffb347, #ff8c1a);
+            border: none;
+            border-radius: 60px;
+            color: #0f1a2c;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #7a3e00;
+            font-family: inherit;
+            letter-spacing: 2px;
+        }
+
+        .big-shuffle:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #7a3e00;
+        }
+        .export-btn {
+            background: linear-gradient(135deg, #6a5a8a, #4e3e6e);
+            box-shadow: 0 5px 0 #2a1f40;
+        }
+        
+        .big-shuffle:first-of-type {
+            background: linear-gradient(135deg, #5a7d9a, #2c4e6e);
+            box-shadow: 0 5px 0 #1a2f40;
+            margin-top: 5px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #88aaff;
+        }
+
+        @media (max-width: 550px) {
+            .row {
+                flex-direction: column;
+                gap: 8px;
+            }
+            .label {
+                width: 100%;
+            }
+            .refresh-btn {
+                align-self: flex-end;
+                margin-top: 5px;
+            }
+            .container {
+                padding: 15px;
+            }
+        }
+        .sound-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #ffcf8a;
+            color: #ffdfaa;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            cursor: pointer;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            transition: 0.2s;
+        }
+        .sound-btn:hover {
+            background: #ffb347;
+            color: #0a0f2a;
+            transform: scale(1.05);
+        }
+        .favorites-panel {
+            margin-top: 25px;
+            padding: 15px;
+            background: rgba(15, 25, 45, 0.8);
+            border-radius: 24px;
+            border: 1px solid rgba(255,215,140,0.3);
+        }
+        .favorites-title {
+            font-size: 0.9rem;
+            color: #ffdfaa;
+            margin-bottom: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .favorites-list {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .favorites-list.open {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .favorite-item {
+            background: rgba(30, 45, 70, 0.6);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .favorite-name {
+            font-weight: bold;
+            color: #ffd88f;
+        }
+        .load-fav, .delete-fav {
+            background: none;
+            border: 1px solid #ffcf8a;
+            border-radius: 20px;
+            padding: 4px 10px;
+            color: #ffdfaa;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: 0.2s;
+        }
+        .load-fav:hover {
+            background: #ffb347;
+            color: #0a0f2a;
+        }
+        .delete-fav:hover {
+            background: #aa4444;
+            color: white;
+            border-color: #ff8888;
+        }
+        .empty-favorites {
+            color: #88aaff;
+            font-style: italic;
+            text-align: center;
+            padding: 10px;
+            font-size: 0.8rem;
+        }
+        .badge {
+            background: #ffb347;
+            color: #0f1a2c;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            margin-left: 8px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+<button class="sound-btn" id="soundToggle">🔊</button>
+<div class="lantern-glow"></div>
+<div class="milky-way"></div>
+<div class="milky-way2"></div>
+
+<div class="lighthouse">
+    <svg viewBox="0 0 100 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="30" y="40" width="40" height="80" fill="#3a2a1a" stroke="#dbb46a" stroke-width="1.5"/>
+        <polygon points="50,10 20,45 80,45" fill="#b03a0a" stroke="#ffcc77" stroke-width="1"/>
+        <rect x="45" y="80" width="10" height="40" fill="#ffdd99" opacity="0.8"/>
+        <circle cx="50" cy="85" r="8" fill="#ffffaa" filter="url(#glow)"/>
+        <defs>
+            <filter id="glow">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
+</div>
+
+<div class="container">
+    <h1>⚓ ФИКБУХТА ⚓</h1>
+    <div style="text-align: center; margin-bottom: 15px;">
+        <span class="sub">✦ генератор историй ✦</span>
+    </div>
+
+    <div class="character-card" id="app">
+        <div class="empty-message">
+            ✨ Нажмите «СОЗДАТЬ ПЕРСОНАЖА» чтобы начать ✨
+        </div>
+    <!-- Панель избранного -->
+    <div class="favorites-panel">
+        <div class="favorites-title" id="favoritesToggle">
+            ⭐ ИЗБРАННЫЕ ПЕРСОНАЖИ <span id="favCount" class="badge">0</span>
+            <span style="font-size:0.7rem;">▼</span>
+        </div>
+        <div class="favorites-list" id="favoritesList">
+            <div class="empty-favorites">Здесь будут сохранённые персонажи</div>
+        </div>
+    </div>
+    </div>
+
+            <button class="big-shuffle" id="fullShuffleBtn">🎲 СОЗДАТЬ ПЕРСОНАЖА 🎲</button>
+    <button class="big-shuffle" id="copyBtn" style="background: linear-gradient(135deg, #4a6a8a, #2c4e6e); box-shadow: 0 5px 0 #1a2f40; margin-top: 10px;">📋 СКОПИРОВАТЬ ПЕРСОНАЖА 📋</button>
+    <button class="big-shuffle" id="favoriteBtn" style="background: linear-gradient(135deg, #8a5a4a, #6e3e2c); box-shadow: 0 5px 0 #3a1f10; margin-top: 10px;">⭐ СОХРАНИТЬ В ИЗБРАННОЕ ⭐</button>
+    <button class="big-shuffle export-btn" id="exportBtn" style="background: linear-gradient(135deg, #6a5a8a, #4e3e6e); box-shadow: 0 5px 0 #2a1f40; margin-top: 10px;">🖼️ ЭКСПОРТ В КАРТИНКУ 🖼️</button>
+    <footer>нажми 🔄 у любого поля — изменится только оно<br>✨ Кнопка «Создать персонажа» обновит все параметры<br>📋 Скопируй персонажа и добавь хештег #челлендж_фикбухта</footer>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // ВАШИ ДАННЫЕ (можно редактировать!)
+    // --------------------------------------------------------------
+    const data = {
+        names: ["Айрис", "Амелия", "Анна", "Беатрис", "Вега", "Вера", "Вивьен", "Глория", "Дана", "Дара", "Ева", "Елена", "Жаклин", "Зара", "Зина", "Ида", "Ирма", "Кайра", "Клара", "Лира", "Линн", "Люба", "Майя", "Мира", "Надя", "Ника", "Нора", "Оливия", "Полина", "Рената", "Рита", "Сабрина", "Соня", "Тая", "Тина", "Ульяна", "Фаина", "Хельга", "Элина", "Юна", "Адам", "Алекс", "Артём", "Борис", "Валентин", "Вальтер", "Виктор", "Владимир", "Генри", "Георгий", "Грег", "Денис", "Дмитрий", "Евгений", "Егор", "Жан", "Захар", "Иван", "Илья", "Карл", "Кирилл", "Лев", "Леон", "Макс", "Марк", "Матвей", "Никита", "Николай", "Олег", "Павел", "Пётр", "Роман", "Семён", "Сергей", "Стас", "Тимур", "Фёдор", "Филипп", "Эдуард", "Юрий", "Алекс", "Валя", "Женя", "Кира", "Крис", "Леся", "Люба", "Майя", "Мика", "Ника", "Никки", "Нико", "Николь", "Рен", "Рин", "Саша", "Слава", "Тони", "Фрэнки", "Шура", "Джонни", "Эшли", "Боцци", "Попугай мистера Коттна", "Мистер Коттн"],
+        trait1: ["Доброта", "Справедливость", "Любопытство", "Терпение", "Оптимизм", "Честность", "Смелость", "Великодушие", "Надёжность", "Дружелюбие", "Щедрость", "Скромность", "Целеустремлённость", "Чувство юмора", "Эмпатия", "Искренность", "Самоирония", "Упорство", "Дисциплинированность", "Лёгкость на подъём"],
+        trait2: ["Бесстрашие", "Хладнокровие", "Проницательность", "Дипломатичность", "Находчивость", "Верность слову", "Авантюризм", "Скептицизм", "Артистичность", "Педантичность", "Рациональность", "Интуитивность", "Гибкость мышления", "Чувствительность к красоте", "Страсть к познанию", "Умение слушать", "Творческое мышление", "Лидерские задатки", "Умение прощать", "Заботливость"],
+        trait3: ["Готовность прийти на помощь даже в ущерб себе", "Умение радоваться мелочам", "Способность видеть хорошее в людях", "Тяга к справедливости", "Потребность защищать слабых", "Любовь к рискованным предприятиям", "Умение сохранять спокойствие в кризис", "Непереносимость лжи", "Тенденция к самокопанию", "Склонность брать ответственность на себя", "Нетерпимость к несправедливости", "Любовь к порядку", "Потребность всё контролировать", "Склонность к рефлексии", "Умение признавать ошибки", "Тяга к одиночеству для перезагрузки", "Потребность в признании", "Любовь к сложным задачам", "Склонность к мечтательности", "Умение находить общий язык с любым существом"],
+        habit: ["Пересчитывает зубы языком", "Нюхает письма перед тем, как открыть", "Говорит с невидимым собеседником, когда нервничает", "Крутит волосы на пальце", "Покусывает губу", "Постукивает пальцами по любой поверхности", "Шепчет что-то под нос, когда сосредоточен", "Переставляет предметы на столе в определённом порядке", "Всё время что-то жуёт", "Рисует завитушки на полях", "Отвечает на вопросы, не дослушав", "Ведёт внутренний диалог вслух", "Носит с собой странный амулет и трогает его в минуты тревоги", "Раскладывает вещи по цвету", "Моет руки каждый час", "Оставляет дверь приоткрытой, даже если один", "Накручивает на палец шнурок", "Собирает мелкие камни и потом выкидывает", "Записывает сны", "Боится тишины — всегда включает фоном что-нибудь", "Не выносит, когда перебивают", "Перепроверяет замки по три раза", "Не может начать важное дело без ритуала", "Съедает десерт перед основным блюдом", "Заначивает конфеты по углам", "Терпеть не может мятную жвачку", "Не переносит запах варёной капусты", "Боится высоты, но лезет на крышу", "Не умеет плавать, но обожает воду", "Смотрит на звёзды и придумывает созвездия", "Пишет стихи на салфетках", "Коллекционирует крышки от бутылок", "Пересказывает сны вслух, даже если никого нет", "Никогда не выбрасывает старые билеты", "Даёт имена предметам", "Разговаривает с растениями", "Кормит бездомных животных", "Носит с собой книгу, которую никогда не читает", "Всё время пританцовывает", "Цокает языком, когда задумался", "Хранит обёртки от конфет", "Не переносит слово «вкусняшка»", "Пьёт чай только из одной кружки", "Переставляет мебель каждую неделю", "Надевает носки разного цвета", "Всегда опаздывает ровно на 5 минут", "Засыпает с включённым светом", "Просыпается за минуту до будильника", "Никогда не смотрит в глаза при разговоре", "Улыбается, когда говорит о грустном"],
+        flaw: ["Доверчивость до глупости", "Эмоциональная нестабильность", "Трусость", "Зависимость от чужого мнения", "Лень", "Вспыльчивость", "Нерешительность", "Склонность ко лжи во спасение", "Пессимизм", "Неумение просить о помощи", "Излишняя самокритичность", "Боязнь ответственности", "Неспособность радоваться за других", "Нетерпимость к чужому мнению", "Склонность к сарказму в ущерб себе", "Неумение хранить секреты", "Боязнь конфликтов", "Неспособность сказать «нет»", "Ревность", "Обидчивость", "Мнительность", "Импульсивность", "Склонность к унынию", "Боязнь темноты", "Боязнь одиночества", "Застенчивость", "Неуверенность в себе", "Перфекционизм до паралича", "Склонность к авантюрам без плана", "Боязнь высоты", "Боязнь змей", "Боязнь воды", "Боязнь публичных выступлений", "Непереносимость критики", "Склонность винить себя во всём", "Неумение заканчивать начатое", "Склонность к перееданию в стрессах", "Игровая зависимость", "Склонность к побегу от проблем", "Неумение слушать", "Склонность к паническим атакам", "Непереносимость физической боли", "Боязнь уколов", "Боязнь стоматологов", "Страх перед важными разговорами", "Неспособность доверять людям", "Склонность к самоуничижению", "Мнительность по поводу здоровья", "Боязнь перемен", "Страх выглядеть глупо"],
+        dream: ["Найти клад", "Доказать отцу, что он чего-то стоит", "Просто выспаться на суше", "Открыть чайную на перекрёстке миров", "Поймать птицу счастья", "Написать книгу, которую запомнят", "Спасти мир", "Вернуть утраченную любовь", "Найти настоящих друзей", "Стать капитаном собственного корабля", "Увидеть белого кита", "Научиться летать", "Побывать на Луне", "Завоевать сердце неприступной красавицы", "Стать знаменитым", "Заработать миллион", "Построить дом своей мечты", "Найти лекарство от неизлечимой болезни", "Отомстить обидчику", "Обрести душевный покой", "Найти смысл жизни", "Стать мудрее", "Пережить следующую зиму", "Выжить в этом безумном мире", "Понять, что такое любовь", "Найти своё призвание", "Сделать мир чуточку добрее", "Перестать бояться", "Научиться доверять людям", "Преодолеть свою слабость", "Издать свою первую книгу", "Собрать полную коллекцию чего-нибудь", "Найти легендарный артефакт", "Раскрыть тайну своего происхождения", "Спасти родную деревню", "Найти говорящего кота", "Просто вкусно поесть сегодня", "Дожить до завтра", "Найти место, где тебя примут", "Избавиться от проклятия", "Восстановить честное имя", "Разбудить древнюю магию", "Стать лучшим в своём деле", "Покорить горную вершину", "Переплыть океан", "Найти легендарный город", "Раскрыть заговор", "Помочь тому, кто слабее", "Заслужить прощение", "Просто быть счастливым"],
+        situation: ["Вы нашли карту, которая ведёт к вашему собственному дому", "Вас взяли в заложники, но похитители заскучали и просят рассказать сказку", "Вы получили наследство при условии, что год проживёте без использования магии", "Вам нужно перевезти говорящую черепаху через границу, а она панически боится досмотра", "Вам приснился вещий сон, который сбывается в самый неподходящий момент", "Вы случайно стали свидетелем того, как ваш начальник разговаривает с призраком", "В кафе, где вы завтракаете каждый день, отказываются вас обслуживать", "Вы находите на чердаке письмо, адресованное вам… от вашего будущего я", "Ваш кот приносит вам не мышь, а заколдованный амулет", "Вы просыпаетесь и понимаете, что все забыли, кто вы", "Вы выигрываете в лотерею, но билет похищает голубь", "Вам поручают сопроводить карету с опасным преступником, а он оказывается вашим школьным другом", "Вы должны спеть на балу, а у вас пропал голос", "Вы находите дверь, которой не было вчера", "Ваше отражение в зеркале начинает жить своей жизнью", "Вы теряете память и должны вспомнить, кто вы", "Вы встречаете своего двойника", "Вам нужно устроиться на работу, а вас принимают за шпиона", "Вы застреваете в лифте с человеком, которого боитесь", "Вам поручают спасти мир, но у вас нет никаких суперспособностей", "Вы находите старую фотографию, где изображены ваши родители с человеком, которого вы знаете", "Вам снятся чужие сны", "Вы выигрываете путешествие, а там всё идёт не по плану", "Вас проклинают так, что вы вынуждены говорить правду", "Вы должны выбрать между спасением друга и выполнением миссии", "Вас принимают за важную персону", "Вы находите странную книгу, которая сама пишет истории", "Ваш бывший просит помощи, а вы не можете отказать", "Вы должны защищать того, кого ненавидите", "Вам нужно украсть вещь, которая ничего не стоит, но охраняется как зеница ока", "Вы просыпаетесь в теле своего врага", "Вы находите волшебную палочку, но она не слушается", "Вам нужно пережить ночь в доме с привидениями, чтобы получить наследство", "Вы получаете письмо с требованием выполнить три задания, иначе случится беда", "Вы случайно открываете портал в другой мир", "Вы должны научить дракона этикету", "Вам нужно уладить ссору между двумя призраками", "Вы находите карту сокровищ и отправляетесь на поиски, но карта оказывается фальшивкой", "Вы должны выиграть в карточной игре, чтобы вернуть семейную реликвию", "Вам нужно спасти корабль от пиратов, но вы никогда не были в море", "Вы находите в лесу говорящего волка, который просит о помощи", "Вас приглашают на королевский бал, а у вас нет платья", "Ваше заклинание выходит из-под контроля", "Вам нужно найти вора, а подозревают вас", "Вы должны убедить короля отказаться от войны", "Вы находите в своём саду драконье яйцо", "Вам нужно пройти через проклятый лес, где сбываются самые страшные страхи", "Вы просыпаетесь и понимаете, что утратили магическую силу", "Вас преследует человек, который утверждает, что вы ему должны золото", "Вы находите на пороге коробку с надписью «Не открывать»", "Ваш верный конь начинает говорить и давать дельные советы", "Вы должны заменить собой звезду театра, которая сломала ногу", "Вам нужно перевоспитать злодея", "Вы находите старый дневник, в котором предсказано ваше будущее", "Ваше желание исполняется самым неудобным образом", "Вы должны выжить в необитаемом месте с человеком, который вас бесит", "Вам нужно сдать экзамен у самого строгого учителя", "Вы находите волшебное зеркало, которое показывает правду", "Вас похищают инопланетяне, потому что вы единственный, кто знает рецепт печенья", "Вы должны помирить поссорившихся друзей, которые не разговаривают годами", "Вы находите тайную комнату, о которой никто не знал", "Вам нужно уговорить дракона не есть королевских овец", "Вы просыпаетесь и обнаруживаете, что стали знаменитостью", "Вы должны выполнить три желания, но каждое имеет побочные эффекты", "Вам нужно собрать команду из самых разных существ для выполнения миссии", "Вы находите старую карту, которая показывает путь к легендарному артефакту", "Вас принимают за мага, а вы вообще ничего не умеете", "Вы должны украсть печенье у королевского повара", "Вам нужно сбежать из тюрьмы, где нет решёток, только ваши страхи", "Вы находите в лесу дом, где живут игрушки", "Вам нужно убедить стаю волков не нападать на деревню", "Вы должны найти лекарство для умирающего зверя", "Вы находите волшебный ключ, который открывает любую дверь, но только один раз", "Вас берут в ученики к великому магу, а он оказывается мошенником", "Вам нужно перехитрить демона, который загадывает загадки", "Вы находите статую, которая оживает по ночам", "Вы должны спасти книгу от огня", "Вам нужно доставить письмо, но адресат уже умер", "Вы находите в саду волшебное яблоко", "Вас приглашают на день рождения к злодею, и вы не можете отказаться", "Вы должны выиграть соревнование, в котором у вас нет шансов", "Вам нужно организовать праздник для всей деревни за один день", "Вы находите старый музыкальный инструмент, который играет сам по себе", "Вас по ошибке сажают в тюрьму за преступление, которого вы не совершали", "Вы должны найти пропавшую королевскую корону до рассвета", "Вам нужно переплыть реку, кишащую крокодилами", "Вы находите в лесу хижину, где живёт отшельник, знающий все секреты", "Вас принимают за посла из соседнего королевства", "Вы должны убедить жителей деревни не сжигать «ведьму», которая просто собирает травы", "Вам нужно найти способ помирить двух враждующих драконов", "Вы находите старый амулет, который приносит несчастье", "Вы должны спасти принцессу, которая не хочет, чтобы её спасали", "Вам нужно пережить ночь в доме, где исчезают люди", "Вы находите странную дверь в скале", "Вас нанимают искать сокровище, но вас обгоняет конкурент", "Вы должны выбрать между семьёй и долгом", "Вам нужно примириться со своим прошлым", "Вы находите перо, которое пишет правду", "Вас проклинают, и вы должны найти способ снять проклятие", "Вы должны просто выжить до завтра, когда всё вокруг рушится"],
+        item: ["Отмычка", "Перстень-печатка", "Волшебная палочка", "Старый ключ", "Зеркальце в оправе", "Компас без стрелки", "Карта с пятнами", "Медальон с портретом", "Нож в сапоге", "Кусок верёвки", "Кремень и кресало", "Трубка для курения", "Фляга с ромом", "Серебряная ложка", "Бусина", "Свиток с заклинанием", "Кинжал с изогнутым лезвием", "Пара чужих сапог", "Флакон с надписью «Слёзы кита»", "Записная книжка в кожаном переплёте", "Чернильница с пером", "Песочные часы", "Подзорная труба", "Сломанный компас", "Старая монета", "Курительная трубка", "Набор отмычек", "Фонарь с маслом", "Спальный мешок", "Верёвочная лестница", "Артефакт неизвестного назначения", "Серебряный крестик", "Камешек с дырочкой", "Шкатулка с секретом", "Сургучная печать", "Свисток", "Маленький горшочек с краской", "Астролябия", "Бутылочка с ядом", "Противоядие", "Соль в мешочке", "Сухари на дорогу", "Дорожная аптечка", "Шёлковый платок", "Иголка с ниткой", "Несколько золотых монет", "Пистоль", "Старая газета", "Любимая кружка", "Деревянная ложка"],
+        skill: ["Готовить даже из ничего", "Ориентироваться по звёздам", "Разжигать костёр без спичек", "Находить воду в пустыне", "Читать по лицам", "Успокаивать бешеных животных", "Разбираться в ядах и противоядиях", "Выживать в холоде", "Разводить растения в любой почве", "Перевязывать раны подручными средствами", "Взламывать замки", "Скрываться в толпе", "Слышать ложь", "Запоминать лица с одного раза", "Находить общий язык с любым существом", "Замечать детали, которые упускают другие", "Строить укрытия из ничего", "Плести верёвки и сети", "Предсказывать погоду", "Угадывать мысли по жестам", "Владеть шпагой", "Стрелять из лука", "Метать ножи", "Драться голыми руками", "Уходить от погони", "Бесшумно передвигаться", "Лазать по стенам и скалам", "Плавать в ледяной воде", "Нырять на глубину", "Управлять лошадью", "Обманывать стражу", "Торговаться", "Находить подход к детям", "Убеждать кого угодно в чём угодно", "Вдохновлять отчаявшихся", "Вести переговоры с разбойниками", "Утихомиривать пьяную драку", "Произносить речи без подготовки", "Разряжать обстановку шуткой", "Находить компромисс", "Читать и писать", "Считать в уме", "Переводить с мёртвых языков", "Шифровать сообщения", "Расшифровывать чужие шифры", "Сочинять стихи на ходу", "Рисовать портреты по описанию", "Играть на музыкальном инструменте", "Петь", "Танцевать", "Починить сломанный механизм", "Сделать оружие из подручных материалов", "Выточить стрелу в полевых условиях", "Починить обувь", "Сшить одежду из чего попало", "Наточить нож без точила", "Сделать свечу из жира", "Смастерить ловушку на зверя", "Починить парус", "Залатать дыру в лодке", "Находить грибы и ягоды", "Разбираться в травах", "Ловить рыбу голыми руками", "Готовить зелья из того, что растёт под ногами", "Различать съедобное от несъедобного", "Знать, где искать воду в камнях", "Чувствовать приближение бури", "Определять свежесть мяса по запаху", "Знать, у какой птицы самые вкусные яйца", "Брать след человека или зверя", "Обращаться с экзотическими животными", "Ездить верхом без седла", "Управлять упряжкой собак", "Находить подход к испуганному коню", "Кормить из рук дикую птицу", "Угадывать настроение кота", "Разговаривать с рыбами", "Приручать бездомных собак", "Лечить домашних животных", "Успокаивать пчёл", "Ориентироваться в незнакомом городе", "Находить чёрный рынок", "Узнавать поддельные монеты", "Разбираться в драгоценных камнях", "Оценивать стоимость вещи на глаз", "Находить выход из лабиринта", "Обходить ловушки", "Взбираться на крепостные стены", "Переплывать под водой на одном дыхании", "Прятаться в песке", "Сочинять истории на ходу", "Придумывать имена за секунду", "Запоминать сказанное слово в слово", "Цитировать древние тексты", "Рассказывать анекдоты к месту", "Задавать неудобные вопросы", "Молчать тогда, когда хочется сказать", "Вовремя уходить от разговора", "Заканчивать спор, не проигрывая", "Выигрывать время, когда его нет"]
+    };
+
+    function randomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateFullSet() {
+        return {
+            name: randomItem(data.names),
+            trait1: randomItem(data.trait1),
+            trait2: randomItem(data.trait2),
+            trait3: randomItem(data.trait3),
+            habit: randomItem(data.habit),
+            flaw: randomItem(data.flaw),
+            dream: randomItem(data.dream),
+            situation: randomItem(data.situation),
+            item: randomItem(data.item),
+            skill: randomItem(data.skill)
+        };
+    }
+
+    let currentSet = null; // пусто в начале
+    let hasData = false;
+
+    function render() {
+        const appDiv = document.getElementById('app');
+        if (!appDiv) return;
+
+        if (!hasData || currentSet === null) {
+            appDiv.innerHTML = `<div class="empty-message">✨ Нажмите «СОЗДАТЬ ПЕРСОНАЖА» чтобы начать ✨</div>`;
+            return;
+        }
+
+        appDiv.innerHTML = `
+            <div class="row">
+                <span class="label">🌟 Имя:</span>
+                <span class="value" id="val_name">${currentSet.name}</span>
+                <button class="refresh-btn" data-field="name">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">✨ Черта характера (главная):</span>
+                <span class="value" id="val_trait1">${currentSet.trait1}</span>
+                <button class="refresh-btn" data-field="trait1">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🌙 Черта характера (вторая):</span>
+                <span class="value" id="val_trait2">${currentSet.trait2}</span>
+                <button class="refresh-btn" data-field="trait2">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🍂 Черта характера (третья):</span>
+                <span class="value" id="val_trait3">${currentSet.trait3}</span>
+                <button class="refresh-btn" data-field="trait3">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🪶 Странная привычка:</span>
+                <span class="value" id="val_habit">${currentSet.habit}</span>
+                <button class="refresh-btn" data-field="habit">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">⚠️ Недостаток / слабость:</span>
+                <span class="value" id="val_flaw">${currentSet.flaw}</span>
+                <button class="refresh-btn" data-field="flaw">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🏆 Мечта или цель:</span>
+                <span class="value" id="val_dream">${currentSet.dream}</span>
+                <button class="refresh-btn" data-field="dream">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">⚡ Ситуация:</span>
+                <span class="value" id="val_situation">${currentSet.situation}</span>
+                <button class="refresh-btn" data-field="situation">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🗝️ Предмет в арсенале:</span>
+                <span class="value" id="val_item">${currentSet.item}</span>
+                <button class="refresh-btn" data-field="item">🔄</button>
+            </div>
+            <div class="row">
+                <span class="label">🎯 Ценный навык:</span>
+                <span class="value" id="val_skill">${currentSet.skill}</span>
+                <button class="refresh-btn" data-field="skill">🔄</button>
+            </div>
+        `;
+
+        const btns = document.querySelectorAll('.refresh-btn');
+        btns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const field = btn.getAttribute('data-field');
+                if (field && currentSet && currentSet.hasOwnProperty(field)) {
+                    let newVal = "";
+                    switch(field) {
+                        case 'name': newVal = randomItem(data.names); break;
+                        case 'trait1': newVal = randomItem(data.trait1); break;
+                        case 'trait2': newVal = randomItem(data.trait2); break;
+                        case 'trait3': newVal = randomItem(data.trait3); break;
+                        case 'habit': newVal = randomItem(data.habit); break;
+                        case 'flaw': newVal = randomItem(data.flaw); break;
+                        case 'dream': newVal = randomItem(data.dream); break;
+                        case 'situation': newVal = randomItem(data.situation); break;
+                        case 'item': newVal = randomItem(data.item); break;
+                        case 'skill': newVal = randomItem(data.skill); break;
+                        default: return;
+                    }
+                    currentSet[field] = newVal;
+                    render();
+                }
+            });
+        });
+    }
+
+    document.getElementById('fullShuffleBtn')?.addEventListener('click', () => {
+        currentSet = generateFullSet();
+        hasData = true;
+        render();
+    });
+        // ========== РАБОТА С ИЗБРАННЫМ ==========
+    let favorites = [];
+    
+    // Загружаем избранное из localStorage
+    function loadFavorites() {
+        const saved = localStorage.getItem('fickbuhta_favorites');
+        if (saved) {
+            try {
+                favorites = JSON.parse(saved);
+            } catch(e) { favorites = []; }
+        }
+        updateFavoritesUI();
+    }
+    
+    // Сохраняем избранное в localStorage
+    function saveFavorites() {
+        localStorage.setItem('fickbuhta_favorites', JSON.stringify(favorites));
+        updateFavoritesUI();
+    }
+    
+    // Обновляем отображение избранного
+    function updateFavoritesUI() {
+        const favListDiv = document.getElementById('favoritesList');
+        const favCountSpan = document.getElementById('favCount');
+        if (favCountSpan) favCountSpan.textContent = favorites.length;
+        
+        if (!favListDiv) return;
+        
+        if (favorites.length === 0) {
+            favListDiv.innerHTML = '<div class="empty-favorites">✨ Сохраните понравившегося персонажа ✨</div>';
+            return;
+        }
+        
+        favListDiv.innerHTML = favorites.map((fav, idx) => `
+            <div class="favorite-item" data-idx="${idx}">
+                <span class="favorite-name">⭐ ${fav.name || 'Без имени'}</span>
+                <div style="display: flex; gap: 6px;">
+                    <button class="load-fav" data-idx="${idx}">📖 Загрузить</button>
+                    <button class="delete-fav" data-idx="${idx}">🗑 Удалить</button>
+                </div>
+            </div>
+        `);
+        
+        // Навешиваем обработчики на кнопки загрузки и удаления
+        document.querySelectorAll('.load-fav').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                if (!isNaN(idx) && favorites[idx]) {
+                    currentSet = { ...favorites[idx] };
+                    hasData = true;
+                    render();
+                    // Прокручиваем к карточке
+                    document.querySelector('.character-card')?.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+        
+        document.querySelectorAll('.delete-fav').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                if (!isNaN(idx)) {
+                    favorites.splice(idx, 1);
+                    saveFavorites();
+                }
+            });
+        });
+    }
+    
+    // Сохранение текущего персонажа в избранное
+    function saveCurrentToFavorites() {
+        if (!hasData || currentSet === null) {
+            alert('✨ Сначала создайте персонажа кнопкой «Создать персонажа»!');
+            return;
+        }
+        
+        // Проверяем, не сохранён ли уже такой персонаж (по имени + мечте)
+        const isDuplicate = favorites.some(fav => fav.name === currentSet.name && fav.dream === currentSet.dream);
+        if (isDuplicate) {
+            if (confirm('Такой персонаж уже есть в избранном. Всё равно сохранить ещё раз?')) {
+                favorites.push({ ...currentSet, savedAt: new Date().toLocaleString() });
+                saveFavorites();
+                alert('⭐ Персонаж добавлен в избранное!');
+            }
+        } else {
+            favorites.push({ ...currentSet, savedAt: new Date().toLocaleString() });
+            saveFavorites();
+            alert('⭐ Персонаж сохранён в избранное!');
+        }
+    }
+    
+    // ========== ОБРАБОТЧИКИ КНОПОК ==========
+    document.getElementById('fullShuffleBtn')?.addEventListener('click', () => {
+        currentSet = generateFullSet();
+        hasData = true;
+        render();
+    });
+    
+    // Кнопка копирования с хэштегом
+    document.getElementById('copyBtn')?.addEventListener('click', () => {
+        if (!hasData || currentSet === null) {
+            alert('Сначала создайте персонажа кнопкой «Создать персонажа»!');
+            return;
+        }
+        
+        const textForCopy = `🌟 ФИКБУХТА-ГЕНЕРАТОР 🌟
+
+Имя: ${currentSet.name}
+✨ Черта характера (главная): ${currentSet.trait1}
+🌙 Черта характера (вторая): ${currentSet.trait2}
+🍂 Черта характера (третья): ${currentSet.trait3}
+🪶 Странная привычка: ${currentSet.habit}
+⚠️ Недостаток / слабость: ${currentSet.flaw}
+🏆 Мечта или цель: ${currentSet.dream}
+⚡ Ситуация: ${currentSet.situation}
+🗝️ Предмет в арсенале: ${currentSet.item}
+🎯 Ценный навык: ${currentSet.skill}
+
+#челлендж_фикбухта`;
+        
+        navigator.clipboard.writeText(textForCopy).then(() => {
+            alert('✅ Персонаж скопирован! Вставьте в пост ВК и добавьте хештег #челлендж_фикбухта');
+        }).catch(() => {
+            alert('❌ Не удалось скопировать. Попробуйте выделить текст вручную.');
+        });
+    });
+    
+    // Кнопка сохранения в избранное
+    document.getElementById('favoriteBtn')?.addEventListener('click', () => {
+        saveCurrentToFavorites();
+    });
+        // Кнопка экспорта в картинку
+    document.getElementById('exportBtn')?.addEventListener('click', async () => {
+        if (!hasData || currentSet === null) {
+            alert('✨ Сначала создайте персонажа кнопкой «Создать персонажа»!');
+            return;
+        }
+        
+        // Показываем индикатор загрузки
+        const exportBtn = document.getElementById('exportBtn');
+        const originalText = exportBtn.textContent;
+        exportBtn.textContent = '⏳ СОЗДАЮ КАРТИНКУ... ⏳';
+        exportBtn.disabled = true;
+        
+        try {
+            // Находим карточку для экспорта
+            const card = document.querySelector('.character-card');
+            if (!card) throw new Error('Карточка не найдена');
+            
+            // Создаём временный контейнер для точной копии карточки (чтобы не влиять на отображение)
+            const cloneCard = card.cloneNode(true);
+            cloneCard.style.position = 'absolute';
+            cloneCard.style.top = '-9999px';
+            cloneCard.style.left = '-9999px';
+            cloneCard.style.width = '600px';
+            cloneCard.style.background = 'rgba(15, 25, 50, 0.95)';
+            cloneCard.style.backdropFilter = 'none';
+            cloneCard.style.borderRadius = '32px';
+            cloneCard.style.padding = '25px';
+            document.body.appendChild(cloneCard);
+            
+            // Убираем кнопки обновления у клона (оставляем только текст)
+            const cloneBtns = cloneCard.querySelectorAll('.refresh-btn');
+            cloneBtns.forEach(btn => btn.remove());
+            
+            // Добавляем красивый заголовок сверху
+            const titleDiv = document.createElement('div');
+            titleDiv.style.textAlign = 'center';
+            titleDiv.style.marginBottom = '20px';
+            titleDiv.style.borderBottom = '2px solid #ffd88f';
+            titleDiv.style.paddingBottom = '10px';
+            titleDiv.innerHTML = '<h2 style="color: #ffefc0; margin:0;">⚓ ФИКБУХТА ⚓</h2><p style="color: #bdd4ff; margin:5px 0 0;">генератор персонажей</p>';
+            cloneCard.insertBefore(titleDiv, cloneCard.firstChild);
+            
+            // Добавляем хештег внизу
+            const hashtagDiv = document.createElement('div');
+            hashtagDiv.style.textAlign = 'center';
+            hashtagDiv.style.marginTop = '20px';
+            hashtagDiv.style.paddingTop = '10px';
+            hashtagDiv.style.borderTop = '1px dashed #ffd88f';
+            hashtagDiv.style.color = '#ffdfaa';
+            hashtagDiv.style.fontSize = '0.8rem';
+            hashtagDiv.innerHTML = '#челлендж_фикбухта';
+            cloneCard.appendChild(hashtagDiv);
+            
+            // Ждём немного для рендеринга
+            await new Promise(resolve => setTimeout(resolve, 100));
+            
+            // Создаём картинку
+            const canvas = await html2canvas(cloneCard, {
+                scale: 2,
+                backgroundColor: '#0a1030',
+                logging: false,
+                useCORS: false
+            });
+            
+            // Удаляем временный клон
+            document.body.removeChild(cloneCard);
+            
+            // Скачиваем картинку
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            link.download = `фикбухта_персонаж_${currentSet.name}_${timestamp}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+            
+            alert('🖼️ Картинка сохранена! Проверьте папку Загрузки');
+        } catch (error) {
+            console.error('Ошибка экспорта:', error);
+            alert('❌ Не удалось создать картинку. Попробуйте ещё раз.');
+        } finally {
+            exportBtn.textContent = originalText;
+            exportBtn.disabled = false;
+        }
+    });
+
+    // Раскрытие/скрытие списка избранного
+    document.getElementById('favoritesToggle')?.addEventListener('click', () => {
+        const favList = document.getElementById('favoritesList');
+        if (favList) {
+            favList.classList.toggle('open');
+        }
+    });
+    
+    // Загружаем избранное при старте
+    loadFavorites();
+    // Четырёхконечные звёзды (символ ✦)
+    function createStars() {
+        for (let i = 0; i < 180; i++) {
+            let star = document.createElement('div');
+            star.classList.add('star');
+            let size = Math.random() * 10 + 6;
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 6 + 's';
+            star.style.animationDuration = Math.random() * 4 + 2 + 's';
+            star.style.opacity = Math.random() * 0.7 + 0.2;
+            document.body.appendChild(star);
+        }
+    }
+    createStars();
+</script>
+</body>
+<!-- Звук волн -->
+<script>
+    // Создаём аудио-контекст для волн
+    let audioContext = null;
+    let isPlaying = false;
+    let waveNode = null;
+    let gainNode = null;
+    let soundEnabled = false;
+    
+    function createWaveSound() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        // Если звук уже играет, выключаем
+        if (waveNode) {
+            waveNode.stop();
+            waveNode = null;
+        }
+        
+        if (!soundEnabled) return;
+        
+        // Создаём шумоподобный звук волн (фильтрованный белый шум)
+        const bufferSize = 4096;
+        const noiseNode = audioContext.createScriptProcessor(bufferSize, 1, 1);
+        
+        noiseNode.onaudioprocess = function(e) {
+            if (!soundEnabled) return;
+            const output = e.outputBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                // Случайный шум с небольшой волнообразной модуляцией
+                const t = Date.now() / 1000;
+                const modulation = Math.sin(t * 0.3) * 0.15;
+                output[i] = (Math.random() * 2 - 1) * (0.08 + modulation);
+            }
+        };
+        
+        const filter = audioContext.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 800;
+        filter.Q.value = 1.5;
+        
+        gainNode = audioContext.createGain();
+        gainNode.gain.value = 0.25;
+        
+        noiseNode.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        waveNode = noiseNode;
+        
+        // Запускаем контекст после взаимодействия пользователя
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+    }
+    
+    const soundBtn = document.getElementById('soundToggle');
+    let wavesInterval = null;
+    
+    soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        
+        if (soundEnabled) {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            audioContext.resume().then(() => {
+                createWaveSound();
+                // Добавляем дополнительные периодические волны
+                if (wavesInterval) clearInterval(wavesInterval);
+                wavesInterval = setInterval(() => {
+                    if (soundEnabled && gainNode) {
+                        gainNode.gain.value = 0.2 + Math.random() * 0.15;
+                        setTimeout(() => {
+                            if (gainNode) gainNode.gain.value = 0.25;
+                        }, 300);
+                    }
+                }, 2000);
+            });
+        } else {
+            if (waveNode) {
+                waveNode.disconnect();
+                waveNode = null;
+            }
+            if (gainNode) {
+                gainNode.disconnect();
+                gainNode = null;
+            }
+            if (wavesInterval) clearInterval(wavesInterval);
+        }
+    });
+    
+    // Чтобы звук начал работать после любого клика по странице (политика браузеров)
+    document.body.addEventListener('click', () => {
+        if (soundEnabled && audioContext && audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+    });
+</script>
+</html>
